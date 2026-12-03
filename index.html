@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>公屋輪候進度與數據核對｜G1503721（4人・擴展市區）</title>
+  <meta name="description" content="個人香港公屋輪候進度儀表板：交叉核對自建紀錄與房委會網上歷史數據、多模型預測上樓時間、四區進度對比、2026/27 入息資產試算及審查準備清單。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">公屋</div>
+        <div class="brand-text">
+          <h1>公屋輪候進度與數據核對</h1>
+          <div class="brand-meta">
+            <span class="profile-chip num" id="header-profile-chip">G 1,503,721 · 4人 · 擴展市區</span>
+            <span id="header-sync-meta">載入房委會最新數據中…</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <div class="segmented" role="group" aria-label="數據口徑切換">
+          <button type="button" id="mode-verified-btn" class="active" data-mode="verified">核實修正版</button>
+          <button type="button" id="mode-raw-btn" data-mode="raw">原始 Excel 版</button>
+        </div>
+        <button type="button" id="toggle-settings-btn" class="btn-outline" aria-expanded="false">
+          個人設定 / 模擬
+        </button>
+      </div>
+    </div>
+
+    <div class="settings-bar" id="settings-drawer">
+      <div class="container settings-inner">
+        <div class="field">
+          <label for="input-app-no">公屋申請編號（數字）</label>
+          <input type="number" id="input-app-no" min="1300000" max="1700000" step="1" value="1503721" />
+        </div>
+        <div class="field">
+          <label for="input-reg-date">登記日期（選填，計算已輪候時間）</label>
+          <input type="date" id="input-reg-date" />
+        </div>
+        <button type="button" id="save-settings-btn" class="btn-primary">套用並儲存於本機</button>
+        <button type="button" id="reset-settings-btn" class="btn-outline">重設回 G1503721</button>
+        <span id="waiting-duration-badge" class="text-muted" style="font-size: 13px;"></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <div id="mode-banner" class="mode-banner verified" role="status">
+      <div id="mode-banner-text"></div>
+      <button type="button" class="banner-link" id="jump-audit-btn">查看 3 項出入詳情 →</button>
+    </div>
+
+    <!-- Top 4 KPI Summary Cards -->
+    <section class="kpi-grid" aria-label="核心進度摘要">
+      <article class="card kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">距離詳細資格審查</span>
+          <span class="badge badge-jade num" id="kpi-review-latest">最新 G 1,489,100</span>
+        </div>
+        <div>
+          <div class="kpi-value num" id="kpi-review-gap">—<small>號</small></div>
+          <div class="kpi-sub" id="kpi-review-eta">預計抵達：計算中…</div>
+        </div>
+        <div>
+          <div class="progress-track"><div class="progress-fill jade" id="kpi-review-bar" style="width: 0%"></div></div>
+          <div class="progress-caption">
+            <span>2022-11 起點計</span>
+            <span class="num" id="kpi-review-pct">0%</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="card kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">距離已接受配房</span>
+          <span class="badge badge-blue num" id="kpi-alloc-latest">最新 G 1,474,500</span>
+        </div>
+        <div>
+          <div class="kpi-value num" id="kpi-alloc-gap">—<small>號</small></div>
+          <div class="kpi-sub" id="kpi-alloc-eta">預計抵達：計算中…</div>
+        </div>
+        <div>
+          <div class="progress-track"><div class="progress-fill blue" id="kpi-alloc-bar" style="width: 0%"></div></div>
+          <div class="progress-caption">
+            <span>2022-11 起點計</span>
+            <span class="num" id="kpi-alloc-pct">0%</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="card kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">網上數據交叉核對</span>
+          <span class="badge badge-rose" id="kpi-audit-badge">發現 3 項關鍵問題</span>
+        </div>
+        <div>
+          <div class="kpi-value num" id="kpi-audit-score">40 / 48<small>期吻合</small></div>
+          <div class="kpi-sub" id="kpi-audit-sub">
+            2026-10 最新數字與房委會官網 100% 吻合；另發現 2025-04 錯位、2026-06 異常倒跌及 ABS 公式誤差。
+          </div>
+        </div>
+        <div>
+          <div class="progress-track"><div class="progress-fill amber" id="kpi-audit-bar" style="width: 83%"></div></div>
+          <div class="progress-caption">
+            <span>涵蓋 2022-11 至 2026-10</span>
+            <span class="num" id="kpi-audit-pct">83%</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="card kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">官方公屋輪候指標</span>
+          <span class="badge badge-green">十年新低</span>
+        </div>
+        <div>
+          <div class="kpi-value num" id="kpi-macro-cwt">4.4<small>年（綜合）</small></div>
+          <div class="kpi-sub" id="kpi-macro-sub">
+            傳統公屋平均 <strong class="num">5.3 年</strong> · 一般申請跌破十萬至 <strong class="num">96,100 宗</strong>
+          </div>
+        </div>
+        <div class="progress-caption" style="margin-top: 0;">
+          <span id="kpi-macro-period">截至 2026 年 9 月底</span>
+          <span id="kpi-user-wait"></span>
+        </div>
+      </article>
+    </section>
+
+    <!-- Main Navigation Tabs -->
+    <nav class="tabs-wrap" role="tablist" aria-label="功能分頁">
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="overview">
+        進度走勢與預測
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="audit">
+        數據核對與差異表 <span class="tab-count">3</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="districts">
+        四區與家庭人數對比
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="assistant">
+        入息資產試算與上樓清單
+      </button>
+    </nav>
+
+    <!-- TAB 1: OVERVIEW & FORECAST -->
+    <section id="tab-overview" class="tab-panel active" role="tabpanel">
+      <div class="chart-grid">
+        <article class="card">
+          <div class="section-head">
+            <div>
+              <h2>輪候編號推進走勢與未來 12 個月預測</h2>
+              <p>實線為歷月最高編號，虛線為基準（近 6 個月均速）與樂觀／保守區間，紅圈標示異常點。</p>
+            </div>
+            <div class="segmented" role="group" aria-label="時間範圍">
+              <button type="button" class="active" data-range="all">全期 4 年</button>
+              <button type="button" data-range="24">近 24 個月</button>
+              <button type="button" data-range="12">近 12 個月</button>
+            </div>
+          </div>
+
+          <div class="chart-container" id="trend-chart-wrap">
+            <svg id="trend-chart-svg" class="chart-svg" viewBox="0 0 960 360" preserveAspectRatio="xMidYMid meet"></svg>
+            <div id="trend-tooltip" class="chart-tooltip"></div>
+          </div>
+
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-swatch" style="background: var(--jade);"></span>詳細資格審查最高編號</span>
+            <span class="legend-item"><span class="legend-swatch" style="background: var(--blue);"></span>已接受配房最高編號</span>
+            <span class="legend-item"><span class="legend-swatch dashed" style="border-color: var(--rose);"></span>我的目標編號（<span class="num" id="legend-target-no">G 1,503,721</span>）</span>
+            <span class="legend-item"><span class="legend-dot" style="background: var(--rose);"></span>數據異常／缺漏標記</span>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="section-head">
+            <div>
+              <h2>每月淨推進速度與 3 個月移動平均線</h2>
+              <p id="speed-chart-subtitle">對比單月增幅與 3 個月均線；可切換「核實修正版」與「原始 Excel 版」觀察 ABS() 公式誤差。</p>
+            </div>
+            <div class="segmented" role="group" aria-label="速度圖表指標">
+              <button type="button" class="active" data-metric="alloc">配房速度（誤差最明顯）</button>
+              <button type="button" data-metric="review">審查速度</button>
+            </div>
+          </div>
+
+          <div class="chart-container" id="speed-chart-wrap">
+            <svg id="speed-chart-svg" class="chart-svg" viewBox="0 0 960 270" preserveAspectRatio="xMidYMid meet"></svg>
+            <div id="speed-tooltip" class="chart-tooltip"></div>
+          </div>
+
+          <div class="callout amber" id="speed-insight-box" style="margin-top: 14px;"></div>
+        </article>
+      </div>
+
+      <div class="two-col">
+        <article class="card">
+          <div class="section-head">
+            <div>
+              <h2>多模型預計抵達月份對照</h2>
+              <p>以不同時間視窗的實際月均推進速度估算到達 <span class="num" id="forecast-target-label">G 1,503,721</span> 的時間。</p>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>預測情景（時間視窗）</th>
+                  <th class="text-right">審查月均</th>
+                  <th>預計到審查</th>
+                  <th class="text-right">配房月均</th>
+                  <th>預計到配房</th>
+                </tr>
+              </thead>
+              <tbody id="forecast-tbody"></tbody>
+            </table>
+          </div>
+          <p class="text-muted" style="font-size: 12px; margin: 12px 0 0;">
+            註：房委會公佈之最高編號通常滯後實況約 2–3 星期，且公屋進度受新屋邨入伙批次（如東涌雋東邨、翔東邨等）影響呈「階梯式」跳升，預測月份僅供參考。
+          </p>
+        </article>
+
+        <article class="card">
+          <div class="section-head">
+            <div>
+              <h2>坊間「擴4」最新配房信速報</h2>
+              <p id="sightings-meta">U8HK 網民回報（非官方）</p>
+            </div>
+          </div>
+          <div class="callout jade" id="sightings-note" style="margin-bottom: 12px; font-size: 12.5px;"></div>
+          <div class="sightings-list" id="sightings-list"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- TAB 2: AUDIT & DISCREPANCIES -->
+    <section id="tab-audit" class="tab-panel" role="tabpanel">
+      <div class="findings-grid" id="findings-grid"></div>
+
+      <article class="card">
+        <div class="section-head">
+          <div>
+            <h2>48 期逐月數據核對明細（2022-11 至 2026-10）</h2>
+            <p>逐一對比你的 Excel 紀錄、網上公開存檔（房委會／HKeTIME／MyDecorer／U8HK／公屋易／Spacious）與修正後移動平均線。</p>
+          </div>
+          <div class="filter-row" id="audit-filters">
+            <button type="button" class="pill-btn active" data-filter="all">全部期數</button>
+            <button type="button" class="pill-btn" data-filter="issues">僅看出入／異常</button>
+            <button type="button" class="pill-btn" data-filter="exact_match">網上已核實吻合</button>
+            <button type="button" class="pill-btn" data-filter="unarchived_ok">暫無公開存檔</button>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>月份</th>
+                <th>狀態</th>
+                <th class="text-right">Excel 審查</th>
+                <th class="text-right">核實／網上審查</th>
+                <th class="text-right">Excel 配房</th>
+                <th class="text-right">核實／網上配房</th>
+                <th class="text-right">Excel 舊配房均線</th>
+                <th class="text-right">修正後配房均線</th>
+                <th>核對來源與說明</th>
+              </tr>
+            </thead>
+            <tbody id="audit-tbody"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- TAB 3: DISTRICTS & HOUSEHOLD COMPARISON -->
+    <section id="tab-districts" class="tab-panel" role="tabpanel">
+      <article class="card">
+        <div class="section-head">
+          <div>
+            <h2>房委會最新四區進度對比（<span id="district-period-label">截至 2026 年 10 月底</span>）</h2>
+            <p>切換家庭人數即可查看全港四區對比你編號 <span class="num" id="district-target-label">G 1,503,721</span> 的差距，評估應否轉區。</p>
+          </div>
+          <div class="segmented" id="family-size-selector" role="group" aria-label="家庭人數選擇">
+            <button type="button" data-size="2">2人</button>
+            <button type="button" data-size="3">3人</button>
+            <button type="button" class="active" data-size="4">4人（現況）</button>
+            <button type="button" data-size="5">5人</button>
+            <button type="button" data-size="6">6人</button>
+            <button type="button" data-size="7+">7人+</button>
+          </div>
+        </div>
+
+        <div class="district-grid" id="district-cards"></div>
+
+        <div class="callout jade" id="district-advice" style="margin-top: 18px;"></div>
+      </article>
+
+      <article class="card" style="margin-top: 18px;">
+        <div class="section-head">
+          <div>
+            <h2>房委會官方「更改選區為市區」資格門檻</h2>
+            <p>自動核對你的申請編號是否已符合改選港島及九龍（市區）公屋的條件。</p>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>家庭人數</th>
+                <th>合資格登記日期</th>
+                <th>合資格申請書編號</th>
+                <th>與你的編號比較</th>
+              </tr>
+            </thead>
+            <tbody id="urban-threshold-tbody"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- TAB 4: LIMITS CALCULATOR & CHECKLIST -->
+    <section id="tab-assistant" class="tab-panel" role="tabpanel">
+      <div class="equal-two-col">
+        <article class="card">
+          <div class="section-head">
+            <div>
+              <h2>2026/27 入息與資產限額即時試算</h2>
+              <p id="limits-effective-label">2026年4月1日起生效 · 數據只留在本機瀏覽器，絕不上傳</p>
+            </div>
+          </div>
+
+          <div class="calc-grid">
+            <div class="field">
+              <label for="calc-size">家庭人數</label>
+              <select id="calc-size"></select>
+            </div>
+            <div class="field">
+              <label for="calc-income">家庭每月總入息（HK$，扣 MPF 前）</label>
+              <input type="number" id="calc-income" min="0" step="100" placeholder="例如 31000" />
+            </div>
+            <div class="field">
+              <label for="calc-mpf">可扣減法定 MPF 供款（HK$/月）</label>
+              <input type="number" id="calc-mpf" min="0" step="50" placeholder="5%，每人上限 $1,500" />
+            </div>
+            <div class="field">
+              <label for="calc-asset">家庭總資產淨值（HK$）</label>
+              <input type="number" id="calc-asset" min="0" step="1000" placeholder="存款＋股票＋保險現金價值等" />
+            </div>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="calc-elderly" />
+            <span>全部家庭成員均年滿 60 歲或以上（資產淨值限額放寬至兩倍）</span>
+          </label>
+
+          <div class="calc-result" id="calc-result-box"></div>
+
+          <div style="margin-top: 18px;">
+            <h3 style="font-size: 14px; margin: 0 0 8px;">房委會 2026/27 年度完整限額對照表</h3>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>家庭人數</th>
+                    <th class="text-right">每月入息限額</th>
+                    <th class="text-right">總資產淨值限額</th>
+                  </tr>
+                </thead>
+                <tbody id="limits-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="section-head">
+            <div>
+              <h2>審查與配房準備清單（自動儲存進度）</h2>
+              <p>針對進入末段輪候的 4 人擴展市區家庭整理；勾選後自動儲存在瀏覽器。</p>
+            </div>
+            <button type="button" id="reset-checklist-btn" class="btn-outline">重設勾選</button>
+          </div>
+
+          <div style="margin-bottom: 16px;">
+            <div class="progress-track"><div class="progress-fill jade" id="checklist-bar" style="width: 0%"></div></div>
+            <div class="progress-caption">
+              <span>上樓準備完成度</span>
+              <span class="num" id="checklist-pct">0 / 15</span>
+            </div>
+          </div>
+
+          <div id="checklist-container"></div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        資料來源：香港房屋委員會及房屋署（每月 15–25 日由 GitHub Actions 自動同步）· 歷史核對參考 HKeTIME、MyDecorer、U8HK、公屋易、千居存檔。所有預測僅供參考，個別申請以房屋署通知為準。
+      </div>
+      <div class="footer-links">
+        <a href="https://www.housingauthority.gov.hk/tc/flat-application/allocation-status/index.html" target="_blank" rel="noopener">房委會編配進度</a>
+        <a href="https://www.housingauthority.gov.hk/tc/flat-application/income-and-asset-limits/index.html" target="_blank" rel="noopener">入息及資產限額</a>
+        <a href="https://github.com/framzkfongus-alt/hk-prh-tracker" target="_blank" rel="noopener">GitHub Repo</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>
