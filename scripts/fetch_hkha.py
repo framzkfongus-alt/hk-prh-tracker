@@ -251,32 +251,23 @@ def update_dataset(data_path: Path, alloc_data: dict, limits_data: dict | None, 
         data["history"].append(
             {
                 "month": period,
-                "excelMonth": None,
-                "excelReview": None,
-                "excelAlloc": None,
-                "excelDiffReview": None,
-                "excelDiffAlloc": None,
-                "excelMa3Review": None,
-                "excelMa3Alloc": None,
-                "verifiedReview": new_rev,
-                "verifiedAlloc": new_alloc,
-                "onlineReview": new_rev,
-                "onlineAlloc": new_alloc,
-                "status": "official_auto",
-                "source": f"房委會官網自動抓取 ({alloc_data['revisedDate']})",
-                "note": f"GitHub Actions 自動由房委會官網同步（{alloc_data['periodLabel']}）。",
+                "review": new_rev,
+                "alloc": new_alloc,
+                "estimatedReview": False,
+                "estimatedAlloc": False,
+                "source": f"房委會官網（{alloc_data['revisedDate']}）",
             }
         )
         data["history"].sort(key=lambda x: x["month"])
         changed = True
-    elif existing_months[period].get("status") == "official_auto":
+    elif "房委會官網" in existing_months[period].get("source", ""):
         row = existing_months[period]
-        if row["verifiedReview"] != new_rev or row["verifiedAlloc"] != new_alloc:
-            row["verifiedReview"] = new_rev
-            row["verifiedAlloc"] = new_alloc
-            row["onlineReview"] = new_rev
-            row["onlineAlloc"] = new_alloc
-            row["source"] = f"房委會官網自動抓取 ({alloc_data['revisedDate']})"
+        if row.get("review") != new_rev or row.get("alloc") != new_alloc:
+            row["review"] = new_rev
+            row["alloc"] = new_alloc
+            row["estimatedReview"] = False
+            row["estimatedAlloc"] = False
+            row["source"] = f"房委會官網（{alloc_data['revisedDate']}）"
             changed = True
 
     if limits_data and limits_data.get("table"):

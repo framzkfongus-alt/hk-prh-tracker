@@ -375,6 +375,18 @@ body {
 .badge-green { background: var(--green-soft); color: #065f46; }
 .badge-slate { background: var(--surface-subtle); color: var(--ink-secondary); }
 
+.est-tag {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  background: var(--surface-subtle);
+  vertical-align: middle;
+}
+
 .kpi-value {
   font-size: 30px;
   font-weight: 800;
